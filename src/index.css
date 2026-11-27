@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Dominant White + Refined Turquoise-Blue (Xanh dương ngọc) */
+    --background: 192 25% 98%;
+    --foreground: 206 38% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 206 38% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 206 38% 11%;
+    --primary: 187 82% 37%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 192 22% 94%;
+    --secondary-foreground: 204 28% 20%;
+    --muted: 192 20% 95%;
+    --muted-foreground: 202 14% 44%;
+    --accent: 186 72% 93%;
+    --accent-foreground: 188 85% 28%;
+    --destructive: 0 78% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 195 20% 88%;
+    --input: 195 20% 85%;
+    --ring: 187 82% 40%;
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    /* Dominant Obsidian Black + Luminous Turquoise-Blue (Xanh dương ngọc) */
+    --background: 206 32% 6%;
+    --foreground: 192 22% 95%;
+    --card: 205 28% 9.5%;
+    --card-foreground: 192 22% 95%;
+    --popover: 205 28% 10%;
+    --popover-foreground: 192 22% 95%;
+    --primary: 185 84% 48%;
+    --primary-foreground: 206 40% 7%;
+    --secondary: 204 22% 14%;
+    --secondary-foreground: 192 20% 90%;
+    --muted: 204 22% 13%;
+    --muted-foreground: 198 14% 58%;
+    --accent: 188 45% 15%;
+    --accent-foreground: 184 85% 74%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 203 20% 17%;
+    --input: 203 20% 19%;
+    --ring: 185 84% 50%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-size: 17.5px;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Prevent horizontal layout jumps when scrollbars toggle */
+.stable-scroll {
+  scrollbar-gutter: stable;
+}
+
+/* Custom subtle scrollbars with turquoise hover */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-border rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--primary) / 0.55);
+}
