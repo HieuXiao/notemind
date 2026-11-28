@@ -171,14 +171,13 @@ export interface Translations {
   quizChangeSettings: string;
   quizExit: string;
   quizQuestionProgress: (curr: number, total: number) => string;
-  quizPromptHint: string;
+  quizShowPhonetic: string;
+  quizHidePhonetic: string;
   quizCorrectMsg: string;
   quizWrongMsg: string;
   quizYourAnswer: string;
   quizCorrectAnswer: string;
   quizExamplePrefix: string;
-  quizKeyHint: string;
-  quizCheckBtn: string;
   quizNextBtn: string;
   quizViewResultsBtn: string;
   quizQuestionNum: (n: number) => string;
@@ -451,21 +450,20 @@ const en: Translations = {
   quizNeedEntriesHint: "Add at least 2 entries with Concept and Meaning in Notes to generate distractors.",
   quizPreviewTitle: (shown, total) => `Sample Items (${shown}/${total})`,
   quizPreviewEmpty: "No eligible entries to preview.",
-  quizFooterHint: "During Quiz: keys 1–4 to pick A–D · Enter to check / continue.",
+  quizFooterHint: "During Quiz: keys 1–4 to pick A–D · Enter to continue.",
   quizDoneHeading: (pct) => `Quiz Complete — ${pct}%`,
   quizDoneSubtitle: (c, t, s) => `You answered ${c} out of ${t} correctly in ${s}.`,
   quizRetryBtn: "Start New Quiz",
   quizChangeSettings: "Change Settings",
   quizExit: "Exit Quiz",
   quizQuestionProgress: (curr, total) => `Question ${curr} / ${total}`,
-  quizPromptHint: "Select the matching meaning / explanation:",
+  quizShowPhonetic: "Show Phonetic",
+  quizHidePhonetic: "Hide Phonetic",
   quizCorrectMsg: "Correct!",
   quizWrongMsg: "Not quite right",
   quizYourAnswer: "Your answer:",
   quizCorrectAnswer: "Correct answer:",
   quizExamplePrefix: "Example:",
-  quizKeyHint: "Keys 1–4 to select · Enter to continue",
-  quizCheckBtn: "Check Answer",
   quizNextBtn: "Next Question",
   quizViewResultsBtn: "View Results",
   quizQuestionNum: (n) => `Q${n}`,
@@ -738,21 +736,20 @@ const ru: Translations = {
   quizNeedEntriesHint: "Нужно минимум 2 записи с Понятием и Значением для вариантов ответа.",
   quizPreviewTitle: (shown, total) => `Примеры записей (${shown}/${total})`,
   quizPreviewEmpty: "Нет подходящих записей.",
-  quizFooterHint: "В квизе: клавиши 1–4 — выбор ответа · Enter — проверить / далее.",
+  quizFooterHint: "В квизе: клавиши 1–4 — выбор ответа · Enter — далее.",
   quizDoneHeading: (pct) => `Квиз завершён — ${pct}%`,
   quizDoneSubtitle: (c, t, s) => `Правильных ответов: ${c} из ${t} (${s}).`,
   quizRetryBtn: "Новый квиз",
   quizChangeSettings: "Изменить настройки",
   quizExit: "Выйти",
   quizQuestionProgress: (curr, total) => `Вопрос ${curr} / ${total}`,
-  quizPromptHint: "Выберите правильное значение / объяснение:",
+  quizShowPhonetic: "Показать транскрипцию",
+  quizHidePhonetic: "Скрыть транскрипцию",
   quizCorrectMsg: "Верно!",
   quizWrongMsg: "Неверно",
   quizYourAnswer: "Ваш ответ:",
   quizCorrectAnswer: "Правильный ответ:",
   quizExamplePrefix: "Пример:",
-  quizKeyHint: "1–4 — выбор · Enter — далее",
-  quizCheckBtn: "Проверить",
   quizNextBtn: "Следующий вопрос",
   quizViewResultsBtn: "Результаты",
   quizQuestionNum: (n) => `№${n}`,
@@ -1022,21 +1019,20 @@ const zh: Translations = {
   quizNeedEntriesHint: "请至少添加 2 条包含概念和释义的笔记以生成干扰项。",
   quizPreviewTitle: (shown, total) => `内容预览 (${shown}/${total})`,
   quizPreviewEmpty: "暂无可预览内容。",
-  quizFooterHint: "答题时：数字键 1–4 选择选项 · Enter 核对/下一题。",
+  quizFooterHint: "答题时：数字键 1–4 选择选项 · Enter 下一题。",
   quizDoneHeading: (pct) => `练习完成 — ${pct}%`,
   quizDoneSubtitle: (c, t, s) => `在 ${s} 中答对了 ${c} / ${t} 题。`,
   quizRetryBtn: "再练一次",
   quizChangeSettings: "修改设置",
   quizExit: "退出练习",
   quizQuestionProgress: (curr, total) => `第 ${curr} / ${total} 题`,
-  quizPromptHint: "请选择对应的释义 / 说明：",
+  quizShowPhonetic: "显示音标",
+  quizHidePhonetic: "隐藏音标",
   quizCorrectMsg: "回答正确！",
   quizWrongMsg: "回答有误",
   quizYourAnswer: "你的选择：",
   quizCorrectAnswer: "正确答案：",
   quizExamplePrefix: "例句：",
-  quizKeyHint: "1–4 选择 · Enter 继续",
-  quizCheckBtn: "核对答案",
   quizNextBtn: "下一题",
   quizViewResultsBtn: "查看结果",
   quizQuestionNum: (n) => `第${n}题`,
