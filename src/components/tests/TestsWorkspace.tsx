@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
   Flag,
   History,
@@ -19,6 +18,7 @@ import {
   ExamAttempt,
   ExamQuestion,
   ExamTest,
+  NoteEntryLabel,
   SubjectNotebook,
   generateId,
   nowIso,
@@ -60,7 +60,10 @@ export const TestsWorkspace: React.FC<TestsWorkspaceProps> = ({
   const [timeMinutes, setTimeMinutes] = React.useState<(typeof TIME_OPTIONS)[number]>(15);
   const [questionCount, setQuestionCount] =
     React.useState<(typeof QUESTION_COUNT_OPTIONS)[number]>(20);
-  const [selectedNoteIds, setSelectedNoteIds] = React.useState<string[]>([]);
+  const [selectedNoteIds, setSelectedNoteIds] = React.useState<string[]>(() =>
+    subject.notes.map((n) => n.id)
+  );
+  const [labelFilter, setLabelFilter] = React.useState<"all" | NoteEntryLabel>("all");
 
   const [sessionQuestions, setSessionQuestions] = React.useState<NoteMcqItem[] | null>(
     null
@@ -80,13 +83,25 @@ export const TestsWorkspace: React.FC<TestsWorkspaceProps> = ({
   React.useEffect(() => {
     setSessionQuestions(null);
     setResult(null);
-    setSelectedNoteIds([]);
-  }, [subject.id]);
+    setSelectedNoteIds(subject.notes.map((n) => n.id));
+  }, [subject.id, subject.notes]);
 
-  const eligibleEntries = React.useMemo(
-    () => getEligibleNoteEntries(subject, selectedNoteIds, "all"),
-    [subject, selectedNoteIds]
-  );
+  const eligibleEntries = React.useMemo(() => {
+    if (selectedNoteIds.length === 0) return [];
+    return getEligibleNoteEntries(subject, selectedNoteIds, labelFilter);
+  }, [subject, selectedNoteIds, labelFilter]);
+
+  const entryStats = React.useMemo(() => {
+    let word = 0;
+    let concept = 0;
+    let formula = 0;
+    for (const item of eligibleEntries) {
+      if (item.entry.label === 1) word++;
+      else if (item.entry.label === 2) concept++;
+      else if (item.entry.label === 3) formula++;
+    }
+    return { word, concept, formula };
+  }, [eligibleEntries]);
 
   const actualCount = Math.min(questionCount, eligibleEntries.length);
   const totalLimitSeconds = timeMinutes * 60;
@@ -203,9 +218,10 @@ export const TestsWorkspace: React.FC<TestsWorkspaceProps> = ({
   }, [sessionQuestions, result, totalLimitSeconds, finalizeTest]);
 
   const handleStartTest = () => {
+    if (eligibleEntries.length === 0) return;
     const generated = generateNoteMcqQuestions(allSubjects, subject, {
       noteIds: selectedNoteIds,
-      labelFilter: "all",
+      labelFilter,
       maxQuestions: questionCount,
     });
     if (generated.length === 0) return;
@@ -229,121 +245,150 @@ export const TestsWorkspace: React.FC<TestsWorkspaceProps> = ({
   }, [subject.tests]);
 
   if (!sessionQuestions) {
-    const scopeText =
-      selectedNoteIds.length === 0
-        ? t.testAllNotesScope
-        : t.testSelectedScope(selectedNoteIds.length);
-
     return (
       <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden bg-background">
         <div className="flex-1 overflow-y-auto stable-scroll p-6">
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-7 space-y-5">
-              <div className="rounded-xl border border-primary/25 bg-gradient-to-r from-primary/12 via-accent/60 to-card p-5 flex items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <ClipboardCheck className="h-5 w-5 text-primary" />
-                    <h2 className="text-lg font-bold tracking-tight">
-                      {t.testTitle(subject.name)}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{t.testSubtitle}</p>
-                </div>
-                <Badge variant="default" className="shrink-0 px-3 py-1 text-xs">
-                  {t.quizReadyBadge(eligibleEntries.length)}
-                </Badge>
-              </div>
-
-              <Card className="p-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-bold">
-                  <Clock className="h-4 w-4 text-primary" />
-                  {t.testStep1Title}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {TIME_OPTIONS.map((mins) => (
-                    <button
-                      key={mins}
-                      type="button"
-                      onClick={() => setTimeMinutes(mins)}
-                      className={cn(
-                        "rounded-xl border py-3 text-sm font-bold transition-all",
-                        timeMinutes === mins
-                          ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                          : "border-border bg-background text-foreground hover:bg-secondary/60"
-                      )}
-                    >
-                      {t.testMinutesLabel(mins)}
-                    </button>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-5 space-y-3">
-                <div className="text-sm font-bold">{t.testStep2Title}</div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {QUESTION_COUNT_OPTIONS.map((cnt) => (
-                    <button
-                      key={cnt}
-                      type="button"
-                      onClick={() => setQuestionCount(cnt)}
-                      className={cn(
-                        "rounded-xl border py-3 text-sm font-bold transition-all",
-                        questionCount === cnt
-                          ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                          : "border-border bg-background text-foreground hover:bg-secondary/60"
-                      )}
-                    >
-                      {t.testQuestionsLabel(cnt)}
-                    </button>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-5 space-y-3">
+              <Card className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="text-sm font-bold">{t.testStep3Title(scopeText)}</div>
-                  {selectedNoteIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedNoteIds([])}
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      {t.testUseAllNotes}
-                    </button>
-                  )}
+                  <h3 className="text-sm font-bold">{t.quizStep1Title}</h3>
+                  <span className="text-xs text-muted-foreground">
+                    {t.notesCountBadge(subject.notes.length)}
+                  </span>
                 </div>
 
                 {subject.notes.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                     {t.noNotesInSubject(subject.name)}
-                  </p>
+                  </div>
                 ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {subject.notes.map((n) => {
-                      const active =
-                        selectedNoteIds.length === 0 || selectedNoteIds.includes(n.id);
-                      const count = getEligibleNoteEntries(subject, [n.id], "all").length;
-                      return (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{t.selectedNotesCount(selectedNoteIds.length, subject.notes.length)}</span>
+                      <div className="flex gap-3">
                         <button
-                          key={n.id}
                           type="button"
-                          onClick={() => toggleNoteScope(n.id)}
-                          className={cn(
-                            "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all",
-                            active
-                              ? "border-primary bg-accent text-accent-foreground"
-                              : "border-border bg-background text-muted-foreground hover:text-foreground"
-                          )}
+                          onClick={() => setSelectedNoteIds(subject.notes.map((n) => n.id))}
+                          className="text-primary hover:underline font-medium"
                         >
-                          <span>{n.title}</span>
-                          <span className="font-mono text-[10px] opacity-75">
-                            ({count})
-                          </span>
+                          {t.selectAll}
                         </button>
-                      );
-                    })}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedNoteIds([])}
+                          className="hover:underline"
+                        >
+                          {t.clearSelection}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 max-h-56 overflow-y-auto stable-scroll pr-1">
+                      {subject.notes.map((n) => {
+                        const checkedNote = selectedNoteIds.includes(n.id);
+                        const count = getEligibleNoteEntries(subject, [n.id], labelFilter).length;
+                        return (
+                          <label
+                            key={n.id}
+                            className={cn(
+                              "flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm cursor-pointer transition-colors",
+                              checkedNote
+                                ? "border-primary/45 bg-accent/60"
+                                : "border-border hover:bg-secondary/40"
+                            )}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={checkedNote}
+                                onChange={() => toggleNoteScope(n.id)}
+                                className="h-4 w-4 rounded accent-primary"
+                              />
+                              <span className="truncate font-medium">{n.title}</span>
+                            </span>
+                            <Badge variant="secondary">{t.itemsCount(count)}</Badge>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-border/70">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {t.filterByLabel}
+                  </span>
+                  {(
+                    [
+                      { id: "all", label: t.filterAll },
+                      { id: 1, label: `1 · ${t.labelWord}` },
+                      { id: 2, label: `2 · ${t.labelConcept}` },
+                      { id: 3, label: `3 · ${t.labelFormula}` },
+                      { id: 0, label: `0 · ${t.labelNone}` },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={String(item.id)}
+                      type="button"
+                      onClick={() => setLabelFilter(item.id)}
+                      className={cn(
+                        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                        labelFilter === item.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="p-5 space-y-4">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 text-sm font-bold">
+                    <Clock className="h-4 w-4 text-primary" />
+                    {t.testDurationLabel}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {TIME_OPTIONS.map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => setTimeMinutes(mins)}
+                        className={cn(
+                          "rounded-xl border py-2.5 text-sm font-bold transition-all",
+                          timeMinutes === mins
+                            ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                            : "border-border bg-background text-foreground hover:bg-secondary/60"
+                        )}
+                      >
+                        {t.testMinutesLabel(mins)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-3 border-t border-border/70">
+                  <div className="text-sm font-bold">{t.quizStep2Title}</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {QUESTION_COUNT_OPTIONS.map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setQuestionCount(cnt)}
+                        className={cn(
+                          "rounded-xl border py-2.5 text-sm font-bold transition-all",
+                          questionCount === cnt
+                            ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                            : "border-border bg-background text-foreground hover:bg-secondary/60"
+                        )}
+                      >
+                        {t.testQuestionsLabel(cnt)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </Card>
             </div>
 
@@ -357,30 +402,45 @@ export const TestsWorkspace: React.FC<TestsWorkspaceProps> = ({
                   <Badge variant="default">{t.testPassBadge}</Badge>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-border bg-secondary/40 p-3.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-lg border border-border bg-secondary/40 p-3">
                     <div className="text-[11px] text-muted-foreground">
                       {t.testDurationLabel}
                     </div>
-                    <div className="mt-0.5 text-xl font-bold text-primary">
+                    <div className="mt-0.5 text-lg font-bold text-primary">
                       {t.testMinutesLabel(timeMinutes)}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-border bg-secondary/40 p-3.5">
+                  <div className="rounded-lg border border-border bg-secondary/40 p-3">
                     <div className="text-[11px] text-muted-foreground">
                       {t.testActualQuestionsLabel}
                     </div>
-                    <div className="mt-0.5 text-xl font-bold text-foreground">
+                    <div className="mt-0.5 text-lg font-bold text-foreground">
                       {t.testQuestionsLabel(actualCount)}
                     </div>
                   </div>
                 </div>
 
-                <ul className="space-y-1.5 text-xs text-muted-foreground">
-                  <li>{t.testRule1}</li>
-                  <li>{t.testRule2}</li>
-                  <li>{t.testRule3}</li>
-                </ul>
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="rounded-lg border border-border bg-secondary/40 p-2.5 text-center">
+                    <div className="text-base font-bold text-primary tabular-nums">
+                      {entryStats.word}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">{t.labelWord}</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-secondary/40 p-2.5 text-center">
+                    <div className="text-base font-bold text-sky-600 dark:text-sky-400 tabular-nums">
+                      {entryStats.concept}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">{t.labelConcept}</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-secondary/40 p-2.5 text-center">
+                    <div className="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {entryStats.formula}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">{t.labelFormula}</div>
+                  </div>
+                </div>
 
                 <Button
                   size="lg"

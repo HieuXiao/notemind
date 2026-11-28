@@ -1,17 +1,15 @@
 import React from "react";
 import {
   ArrowRight,
-  BookOpen,
   CheckCircle2,
-  FileText,
+  Eye,
+  EyeOff,
   Keyboard,
   Layers,
   Play,
   RotateCcw,
-  Sparkles,
   Trophy,
   XCircle,
-  Zap,
 } from "lucide-react";
 import { NoteEntryLabel, SubjectNotebook } from "@/types/schema";
 import { Translations } from "@/lib/i18n";
@@ -30,7 +28,6 @@ interface QuizWorkspaceProps {
   onRecordQuizCompleted: () => Promise<void>;
 }
 
-type NoteSelectionMode = "single" | "custom" | "all";
 type QuizCountOption = 15 | 30 | 60 | "all";
 
 interface AnswerRecord {
@@ -54,11 +51,7 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
   t,
   onRecordQuizCompleted,
 }) => {
-  const [selectionMode, setSelectionMode] = React.useState<NoteSelectionMode>("all");
-  const [singleNoteId, setSingleNoteId] = React.useState<string>(
-    subject.notes[0]?.id ?? ""
-  );
-  const [customNoteIds, setCustomNoteIds] = React.useState<string[]>(() =>
+  const [selectedNoteIds, setSelectedNoteIds] = React.useState<string[]>(() =>
     subject.notes.map((n) => n.id)
   );
   const [labelFilter, setLabelFilter] = React.useState<"all" | NoteEntryLabel>("all");
@@ -69,24 +62,17 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
   const [selectedOption, setSelectedOption] = React.useState<string | null>(null);
   const [checked, setChecked] = React.useState(false);
   const [records, setRecords] = React.useState<AnswerRecord[]>([]);
+  const [showPhonetic, setShowPhonetic] = React.useState(true);
 
   React.useEffect(() => {
     setQuestions(null);
-    setSingleNoteId(subject.notes[0]?.id ?? "");
-    setCustomNoteIds(subject.notes.map((n) => n.id));
+    setSelectedNoteIds(subject.notes.map((n) => n.id));
   }, [subject.id, subject.notes]);
 
-  const effectiveNoteIds = React.useMemo(() => {
-    if (selectionMode === "all") return [];
-    if (selectionMode === "single") return singleNoteId ? [singleNoteId] : [];
-    return customNoteIds;
-  }, [selectionMode, singleNoteId, customNoteIds]);
-
   const eligibleEntries = React.useMemo(() => {
-    if (selectionMode === "single" && !singleNoteId) return [];
-    if (selectionMode === "custom" && customNoteIds.length === 0) return [];
-    return getEligibleNoteEntries(subject, effectiveNoteIds, labelFilter);
-  }, [selectionMode, singleNoteId, customNoteIds, subject, effectiveNoteIds, labelFilter]);
+    if (selectedNoteIds.length === 0) return [];
+    return getEligibleNoteEntries(subject, selectedNoteIds, labelFilter);
+  }, [selectedNoteIds, subject, labelFilter]);
 
   const entryStats = React.useMemo(() => {
     let word = 0;
@@ -105,8 +91,8 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
       ? eligibleEntries.length
       : Math.min(questionCount, eligibleEntries.length);
 
-  const toggleCustomNote = (id: string) => {
-    setCustomNoteIds((prev) =>
+  const toggleNoteSelection = (id: string) => {
+    setSelectedNoteIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
@@ -114,7 +100,7 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
   const handleStartQuiz = () => {
     if (eligibleEntries.length === 0) return;
     const generated = generateNoteMcqQuestions(allSubjects, subject, {
-      noteIds: effectiveNoteIds,
+      noteIds: selectedNoteIds,
       labelFilter,
       maxQuestions: questionCount,
     });
@@ -128,15 +114,19 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
 
   const currentQuestion = questions ? questions[currentIdx] ?? null : null;
 
-  const handleCheckAnswer = React.useCallback(() => {
-    if (!currentQuestion || !selectedOption || checked) return;
-    const isCorrect = selectedOption === currentQuestion.correctAnswer;
-    setChecked(true);
-    setRecords((prev) => [
-      ...prev,
-      { question: currentQuestion, chosen: selectedOption, correct: isCorrect },
-    ]);
-  }, [currentQuestion, selectedOption, checked]);
+  const handleSelectOption = React.useCallback(
+    (opt: string) => {
+      if (!currentQuestion || checked) return;
+      const isCorrect = opt === currentQuestion.correctAnswer;
+      setSelectedOption(opt);
+      setChecked(true);
+      setRecords((prev) => [
+        ...prev,
+        { question: currentQuestion, chosen: opt, correct: isCorrect },
+      ]);
+    },
+    [currentQuestion, checked]
+  );
 
   const handleNext = React.useCallback(async () => {
     if (!questions) return;
@@ -159,20 +149,16 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
         const opt = currentQuestion.options[digit - 1];
         if (opt) {
           e.preventDefault();
-          setSelectedOption(opt);
+          handleSelectOption(opt);
         }
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Enter" && checked) {
         e.preventDefault();
-        if (!checked && selectedOption) {
-          handleCheckAnswer();
-        } else if (checked) {
-          void handleNext();
-        }
+        void handleNext();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [currentQuestion, checked, selectedOption, handleCheckAnswer, handleNext]);
+  }, [currentQuestion, checked, handleSelectOption, handleNext]);
 
   if (!questions) {
     return (
@@ -180,21 +166,6 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
         <div className="flex-1 overflow-y-auto stable-scroll p-6">
           <div className="w-full h-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-7 space-y-5">
-              <div className="rounded-xl border border-primary/25 bg-gradient-to-r from-primary/12 via-accent/60 to-card p-5 flex items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-primary" />
-                    <h2 className="text-lg font-bold tracking-tight">
-                      {t.quizTitle(subject.name)}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{t.quizSubtitle}</p>
-                </div>
-                <Badge variant="default" className="shrink-0 px-3 py-1 text-xs">
-                  {t.quizReadyBadge(eligibleEntries.length)}
-                </Badge>
-              </div>
-
               <Card className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold">{t.quizStep1Title}</h3>
@@ -203,75 +174,25 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
-                  {(
-                    [
-                      { id: "single", label: t.sourceSingleNote },
-                      { id: "custom", label: t.sourceCustomNotes },
-                      { id: "all", label: t.sourceAllNotes },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setSelectionMode(m.id)}
-                      className={cn(
-                        "rounded-lg border px-3 py-2.5 text-sm font-semibold transition-all",
-                        selectionMode === m.id
-                          ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-                      )}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-
                 {subject.notes.length === 0 ? (
                   <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                     {t.noNotesInSubject(subject.name)}
                   </div>
-                ) : selectionMode === "single" ? (
-                  <div className="grid grid-cols-1 gap-1.5 max-h-56 overflow-y-auto stable-scroll pr-1">
-                    {subject.notes.map((n) => {
-                      const count = getEligibleNoteEntries(subject, [n.id], labelFilter).length;
-                      const active = singleNoteId === n.id;
-                      return (
-                        <button
-                          key={n.id}
-                          type="button"
-                          onClick={() => setSingleNoteId(n.id)}
-                          className={cn(
-                            "flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors",
-                            active
-                              ? "border-primary bg-accent text-accent-foreground font-semibold"
-                              : "border-border hover:bg-secondary/50"
-                          )}
-                        >
-                          <span className="flex items-center gap-2 truncate">
-                            <FileText className="h-4 w-4 text-primary shrink-0" />
-                            <span className="truncate">{n.title}</span>
-                          </span>
-                          <Badge variant="secondary">{t.itemsCount(count)}</Badge>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : selectionMode === "custom" ? (
+                ) : (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{t.selectedNotesCount(customNoteIds.length, subject.notes.length)}</span>
+                      <span>{t.selectedNotesCount(selectedNoteIds.length, subject.notes.length)}</span>
                       <div className="flex gap-3">
                         <button
                           type="button"
-                          onClick={() => setCustomNoteIds(subject.notes.map((n) => n.id))}
+                          onClick={() => setSelectedNoteIds(subject.notes.map((n) => n.id))}
                           className="text-primary hover:underline font-medium"
                         >
                           {t.selectAll}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCustomNoteIds([])}
+                          onClick={() => setSelectedNoteIds([])}
                           className="hover:underline"
                         >
                           {t.clearSelection}
@@ -280,7 +201,7 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
                     </div>
                     <div className="grid grid-cols-1 gap-1.5 max-h-56 overflow-y-auto stable-scroll pr-1">
                       {subject.notes.map((n) => {
-                        const checkedNote = customNoteIds.includes(n.id);
+                        const checkedNote = selectedNoteIds.includes(n.id);
                         const count = getEligibleNoteEntries(subject, [n.id], labelFilter).length;
                         return (
                           <label
@@ -296,7 +217,7 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
                               <input
                                 type="checkbox"
                                 checked={checkedNote}
-                                onChange={() => toggleCustomNote(n.id)}
+                                onChange={() => toggleNoteSelection(n.id)}
                                 className="h-4 w-4 rounded accent-primary"
                               />
                               <span className="truncate font-medium">{n.title}</span>
@@ -306,10 +227,6 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
                         );
                       })}
                     </div>
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-primary/20 bg-accent/40 px-4 py-3 text-xs text-foreground">
-                    {t.usingAllNotesInfo(subject.notes.length, subject.name)}
                   </div>
                 )}
 
@@ -410,46 +327,6 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
                   <p className="text-xs text-muted-foreground text-center">
                     {t.quizNeedEntriesHint}
                   </p>
-                )}
-              </Card>
-
-              <Card className="overflow-hidden">
-                <div className="border-b border-border px-5 py-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-primary" />
-                    {t.quizPreviewTitle(Math.min(6, eligibleEntries.length), eligibleEntries.length)}
-                  </h3>
-                </div>
-                {eligibleEntries.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-muted-foreground">
-                    {t.quizPreviewEmpty}
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {eligibleEntries.slice(0, 6).map(({ entry }) => (
-                      <div
-                        key={entry.id}
-                        className="px-5 py-2.5 flex items-center justify-between gap-3 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-semibold text-foreground truncate">
-                            {entry.term}
-                          </div>
-                          <div className="text-muted-foreground truncate">
-                            {entry.meaning}
-                          </div>
-                        </div>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium",
-                            LABEL_BADGE[entry.label].cls
-                          )}
-                        >
-                          {LABEL_BADGE[entry.label].name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
                 )}
               </Card>
             </div>
@@ -591,6 +468,19 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
           </span>
         </div>
         <div className="flex items-center gap-3">
+          <Button
+            variant={showPhonetic ? "secondary" : "outline"}
+            size="xs"
+            onClick={() => setShowPhonetic((v) => !v)}
+            title={showPhonetic ? t.quizHidePhonetic : t.quizShowPhonetic}
+          >
+            {showPhonetic ? (
+              <Eye className="h-3.5 w-3.5 text-primary" />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+            <span>{showPhonetic ? t.quizHidePhonetic : t.quizShowPhonetic}</span>
+          </Button>
           <div className="w-44 h-2 rounded-full bg-secondary overflow-hidden">
             <div
               className="h-full bg-primary transition-all duration-300"
@@ -604,8 +494,8 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto stable-scroll flex flex-col items-center justify-center p-6">
-        <Card className="w-full max-w-3xl p-6 md:p-8 space-y-6 shadow-md border-primary/20">
-          <div className="flex items-center justify-between gap-2">
+        <Card className="w-full max-w-4xl h-[540px] shrink-0 p-7 md:p-9 flex flex-col gap-5 shadow-md border-primary/20">
+          <div className="shrink-0 flex items-center justify-between gap-2">
             <span
               className={cn(
                 "rounded-full px-2.5 py-0.5 text-xs font-semibold",
@@ -619,102 +509,99 @@ export const QuizWorkspace: React.FC<QuizWorkspaceProps> = ({
             </span>
           </div>
 
-          <div className="space-y-1">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
-              {t.quizPromptHint}
-            </p>
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <h3 className="text-2xl font-bold tracking-tight">
-                {currentQuestion.prompt}
-              </h3>
-              {currentQuestion.phonetic && (
-                <span className="font-mono text-sm text-primary">
-                  {currentQuestion.phonetic}
-                </span>
-              )}
-            </div>
+          <div className="shrink-0 min-h-[40px] flex flex-wrap items-baseline gap-3">
+            <h3 className="text-3xl font-bold tracking-tight">
+              {currentQuestion.prompt}
+            </h3>
+            {showPhonetic && currentQuestion.phonetic && (
+              <span className="font-mono text-base text-primary">
+                {currentQuestion.phonetic}
+              </span>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {currentQuestion.options.map((opt, idx) => {
-              const letter = String.fromCharCode(65 + idx);
-              const chosen = selectedOption === opt;
-              const isCorrectOpt = opt === currentQuestion.correctAnswer;
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  disabled={checked}
-                  onClick={() => setSelectedOption(opt)}
-                  className={cn(
-                    "w-full text-left rounded-xl border p-4 text-sm transition-all flex items-start gap-3",
-                    !checked &&
-                      chosen &&
-                      "border-primary bg-accent ring-1 ring-primary",
-                    !checked && !chosen && "border-border hover:bg-secondary/60",
-                    checked &&
-                      isCorrectOpt &&
-                      "border-emerald-500 bg-emerald-500/12 text-foreground",
-                    checked &&
-                      chosen &&
-                      !isCorrectOpt &&
-                      "border-rose-500 bg-rose-500/12 text-foreground"
-                  )}
-                >
-                  <span
+          <div className="flex-1 min-h-0 overflow-y-auto stable-scroll pr-0.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {currentQuestion.options.map((opt, idx) => {
+                const letter = String.fromCharCode(65 + idx);
+                const chosen = selectedOption === opt;
+                const isCorrectOpt = opt === currentQuestion.correctAnswer;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    disabled={checked}
+                    onClick={() => handleSelectOption(opt)}
                     className={cn(
-                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold",
-                      !checked && chosen
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-secondary text-muted-foreground"
+                      "w-full min-h-[68px] text-left rounded-xl border p-4 text-sm transition-all flex items-start gap-3",
+                      !checked && "border-border hover:bg-secondary/60 hover:border-primary/40",
+                      checked &&
+                        isCorrectOpt &&
+                        "border-emerald-500 bg-emerald-500/12 text-foreground",
+                      checked &&
+                        chosen &&
+                        !isCorrectOpt &&
+                        "border-rose-500 bg-rose-500/12 text-foreground"
                     )}
                   >
-                    {letter}
-                  </span>
-                  <span className="leading-relaxed">{opt}</span>
-                </button>
-              );
-            })}
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+                        checked && isCorrectOpt
+                          ? "bg-emerald-500 text-white"
+                          : checked && chosen && !isCorrectOpt
+                            ? "bg-rose-500 text-white"
+                            : "bg-secondary text-muted-foreground"
+                      )}
+                    >
+                      {letter}
+                    </span>
+                    <span className="leading-relaxed">{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {checked && (
-            <div
-              className={cn(
-                "rounded-xl border p-4 text-sm space-y-1",
-                selectedOption === currentQuestion.correctAnswer
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-              )}
-            >
-              <div className="flex items-center gap-2 font-semibold">
-                {selectedOption === currentQuestion.correctAnswer ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    {t.quizCorrectMsg}
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="h-4 w-4" />
-                    {t.quizWrongMsg}
-                  </>
+          <div className="shrink-0 h-[88px]">
+            {checked && (
+              <div
+                className={cn(
+                  "h-full overflow-y-auto stable-scroll rounded-xl border px-4 py-3 text-sm flex flex-col justify-center gap-1",
+                  selectedOption === currentQuestion.correctAnswer
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                )}
+              >
+                <div className="flex items-center gap-2 font-semibold">
+                  {selectedOption === currentQuestion.correctAnswer ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      {t.quizCorrectMsg}
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="h-4 w-4 shrink-0" />
+                      {t.quizWrongMsg}
+                    </>
+                  )}
+                </div>
+                {currentQuestion.example && (
+                  <p className="text-xs text-muted-foreground">
+                    {t.quizExamplePrefix} <em>{currentQuestion.example}</em>
+                  </p>
                 )}
               </div>
-              {currentQuestion.example && (
-                <p className="text-xs text-muted-foreground">
-                  {t.quizExamplePrefix} <em>{currentQuestion.example}</em>
-                </p>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-border">
-            <span className="text-xs text-muted-foreground">{t.quizKeyHint}</span>
-            {!checked ? (
-              <Button disabled={!selectedOption} onClick={handleCheckAnswer}>
-                <Sparkles className="h-4 w-4" />
-                {t.quizCheckBtn}
-              </Button>
-            ) : (
+          <div
+            className={cn(
+              "shrink-0 h-[52px] flex items-center justify-end pt-3 border-t",
+              checked ? "border-border" : "border-transparent"
+            )}
+          >
+            {checked && (
               <Button onClick={() => void handleNext()}>
                 {currentIdx + 1 >= questions.length
                   ? t.quizViewResultsBtn

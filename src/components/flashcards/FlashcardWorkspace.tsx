@@ -1,9 +1,7 @@
 import React from "react";
 import {
   ArrowLeft,
-  BookOpen,
   CheckCircle2,
-  FileText,
   FlipHorizontal2,
   Keyboard,
   Layers,
@@ -26,7 +24,6 @@ interface FlashcardWorkspaceProps {
   onRecordStudyAction: () => Promise<void>;
 }
 
-type NoteSelectionMode = "single" | "custom" | "all";
 type CardDirection = "term_first" | "meaning_first";
 
 interface StudyCardItem {
@@ -40,11 +37,7 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
   t,
   onRecordStudyAction,
 }) => {
-  const [selectionMode, setSelectionMode] = React.useState<NoteSelectionMode>("all");
-  const [singleNoteId, setSingleNoteId] = React.useState<string>(
-    subject.notes[0]?.id ?? ""
-  );
-  const [customNoteIds, setCustomNoteIds] = React.useState<string[]>(() =>
+  const [selectedNoteIds, setSelectedNoteIds] = React.useState<string[]>(() =>
     subject.notes.map((n) => n.id)
   );
   const [labelFilter, setLabelFilter] = React.useState<"all" | NoteEntryLabel>("all");
@@ -59,21 +52,13 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
 
   React.useEffect(() => {
     setQueue(null);
-    setSingleNoteId(subject.notes[0]?.id ?? "");
-    setCustomNoteIds(subject.notes.map((n) => n.id));
+    setSelectedNoteIds(subject.notes.map((n) => n.id));
   }, [subject.id, subject.notes]);
 
-  const effectiveNoteIds = React.useMemo(() => {
-    if (selectionMode === "all") return [];
-    if (selectionMode === "single") return singleNoteId ? [singleNoteId] : [];
-    return customNoteIds;
-  }, [selectionMode, singleNoteId, customNoteIds]);
-
   const eligibleCards = React.useMemo(() => {
-    if (selectionMode === "single" && !singleNoteId) return [];
-    if (selectionMode === "custom" && customNoteIds.length === 0) return [];
-    return getEligibleNoteEntries(subject, effectiveNoteIds, labelFilter);
-  }, [selectionMode, singleNoteId, customNoteIds, subject, effectiveNoteIds, labelFilter]);
+    if (selectedNoteIds.length === 0) return [];
+    return getEligibleNoteEntries(subject, selectedNoteIds, labelFilter);
+  }, [selectedNoteIds, subject, labelFilter]);
 
   const stats = React.useMemo(() => {
     let word = 0;
@@ -87,8 +72,8 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
     return { word, concept, formula };
   }, [eligibleCards]);
 
-  const toggleCustomNote = (id: string) => {
-    setCustomNoteIds((prev) =>
+  const toggleNoteSelection = (id: string) => {
+    setSelectedNoteIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
@@ -154,21 +139,6 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
         <div className="flex-1 overflow-y-auto stable-scroll p-6">
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-7 space-y-5">
-              <div className="rounded-xl border border-primary/25 bg-gradient-to-r from-primary/12 via-accent/60 to-card p-5 flex items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-5 w-5 text-primary" />
-                    <h2 className="text-lg font-bold tracking-tight">
-                      {t.fcTitle(subject.name)}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{t.fcSubtitle}</p>
-                </div>
-                <Badge variant="default" className="shrink-0 px-3 py-1 text-xs">
-                  {t.fcCardsBadge(eligibleCards.length)}
-                </Badge>
-              </div>
-
               <Card className="p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold">{t.fcStep1Title}</h3>
@@ -177,84 +147,34 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
-                  {(
-                    [
-                      { id: "single", label: t.sourceSingleNote },
-                      { id: "custom", label: t.sourceCustomNotes },
-                      { id: "all", label: t.sourceAllNotes },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setSelectionMode(m.id)}
-                      className={cn(
-                        "rounded-lg border px-3 py-2.5 text-sm font-semibold transition-all",
-                        selectionMode === m.id
-                          ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                          : "border-border bg-background text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-                      )}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-
                 {subject.notes.length === 0 ? (
                   <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                     {t.fcNoNotes(subject.name)}
                   </div>
-                ) : selectionMode === "single" ? (
-                  <div className="grid grid-cols-1 gap-1.5 max-h-52 overflow-y-auto stable-scroll pr-1">
-                    {subject.notes.map((n) => {
-                      const count = getEligibleNoteEntries(subject, [n.id], labelFilter).length;
-                      const active = singleNoteId === n.id;
-                      return (
-                        <button
-                          key={n.id}
-                          type="button"
-                          onClick={() => setSingleNoteId(n.id)}
-                          className={cn(
-                            "flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors",
-                            active
-                              ? "border-primary bg-accent text-accent-foreground font-semibold"
-                              : "border-border hover:bg-secondary/50"
-                          )}
-                        >
-                          <span className="flex items-center gap-2 truncate">
-                            <FileText className="h-4 w-4 text-primary shrink-0" />
-                            <span className="truncate">{n.title}</span>
-                          </span>
-                          <Badge variant="secondary">{t.fcCardsBadge(count)}</Badge>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : selectionMode === "custom" ? (
+                ) : (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{t.selectedNotesCount(customNoteIds.length, subject.notes.length)}</span>
+                      <span>{t.selectedNotesCount(selectedNoteIds.length, subject.notes.length)}</span>
                       <div className="flex gap-3">
                         <button
                           type="button"
-                          onClick={() => setCustomNoteIds(subject.notes.map((n) => n.id))}
+                          onClick={() => setSelectedNoteIds(subject.notes.map((n) => n.id))}
                           className="text-primary hover:underline font-medium"
                         >
                           {t.selectAll}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCustomNoteIds([])}
+                          onClick={() => setSelectedNoteIds([])}
                           className="hover:underline"
                         >
                           {t.clearSelection}
                         </button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-1 gap-1.5 max-h-52 overflow-y-auto stable-scroll pr-1">
+                    <div className="grid grid-cols-1 gap-1.5 max-h-56 overflow-y-auto stable-scroll pr-1">
                       {subject.notes.map((n) => {
-                        const checkedNote = customNoteIds.includes(n.id);
+                        const checkedNote = selectedNoteIds.includes(n.id);
                         const count = getEligibleNoteEntries(subject, [n.id], labelFilter).length;
                         return (
                           <label
@@ -270,7 +190,7 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
                               <input
                                 type="checkbox"
                                 checked={checkedNote}
-                                onChange={() => toggleCustomNote(n.id)}
+                                onChange={() => toggleNoteSelection(n.id)}
                                 className="h-4 w-4 rounded accent-primary"
                               />
                               <span className="truncate font-medium">{n.title}</span>
@@ -280,10 +200,6 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
                         );
                       })}
                     </div>
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-primary/20 bg-accent/40 px-4 py-3 text-xs text-foreground">
-                    {t.usingAllNotesInfo(subject.notes.length, subject.name)}
                   </div>
                 )}
 
@@ -410,46 +326,6 @@ export const FlashcardWorkspace: React.FC<FlashcardWorkspaceProps> = ({
                   <p className="text-xs text-muted-foreground text-center">
                     {t.fcNeedEntriesHint}
                   </p>
-                )}
-              </Card>
-
-              <Card className="overflow-hidden">
-                <div className="border-b border-border px-5 py-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-primary" />
-                    {t.fcPreviewTitle(Math.min(6, eligibleCards.length), eligibleCards.length)}
-                  </h3>
-                </div>
-                {eligibleCards.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-muted-foreground">
-                    {t.fcPreviewEmpty}
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {eligibleCards.slice(0, 6).map(({ entry }) => (
-                      <div
-                        key={entry.id}
-                        className="px-5 py-2.5 flex items-center justify-between gap-3 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-semibold text-foreground truncate">
-                            {entry.term}
-                          </div>
-                          <div className="text-muted-foreground truncate">
-                            {entry.meaning}
-                          </div>
-                        </div>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                            NOTE_LABEL_META[entry.label].badgeClass
-                          )}
-                        >
-                          {NOTE_LABEL_META[entry.label].name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
                 )}
               </Card>
             </div>
