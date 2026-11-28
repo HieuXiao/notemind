@@ -185,7 +185,12 @@ export const Modal: React.FC<ModalProps> = ({
           maxWidthClass
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+        <div
+          className={cn(
+            "flex justify-between gap-4 border-b border-border px-5 py-4",
+            description ? "items-start" : "items-center"
+          )}
+        >
           <div>
             <h3 className="text-base font-semibold tracking-tight">{title}</h3>
             {description && (

@@ -40,9 +40,9 @@ interface NoteWorkspaceProps {
   onReorderNotes: (orderedNoteIds: string[]) => void;
 }
 
-type VisibleFieldKey = "term" | "meaning";
+type VisibleFieldKey = "term" | "meaning" | "phonetic";
 
-const VISIBLE_FIELDS: VisibleFieldKey[] = ["term", "meaning"];
+const VISIBLE_FIELDS: VisibleFieldKey[] = ["term", "meaning", "phonetic"];
 
 function createEmptyEntry(label: NoteEntryLabel = 0): StructuredNoteEntry {
   return {
@@ -191,6 +191,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
   const [entries, setEntries] = React.useState<StructuredNoteEntry[]>([]);
   const [activeLabelRowId, setActiveLabelRowId] = React.useState<string | null>(null);
   const [detailRowId, setDetailRowId] = React.useState<string | null>(null);
+  const [deleteConfirmRowId, setDeleteConfirmRowId] = React.useState<string | null>(null);
 
   // Create Note Modal state (prompts user for note name first)
   const [createModalOpen, setCreateModalOpen] = React.useState(false);
@@ -239,6 +240,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
       setEntries([]);
       setActiveLabelRowId(null);
       setDetailRowId(null);
+      setDeleteConfirmRowId(null);
       lastLoadedNoteIdRef.current = null;
       lastSavedSignatureRef.current = "";
       return;
@@ -254,6 +256,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
       );
       setActiveLabelRowId(null);
       setDetailRowId(null);
+      setDeleteConfirmRowId(null);
     }
   }, [activeNote]);
 
@@ -390,7 +393,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
 
   // Keyboard listener while a row's Label box is focused/glowing
   React.useEffect(() => {
-    if (!activeLabelRowId || detailRowId || createModalOpen) return;
+    if (!activeLabelRowId || detailRowId || createModalOpen || deleteConfirmRowId) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       const row = entriesRef.current.find((r) => r.id === activeLabelRowId);
@@ -415,7 +418,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
         e.preventDefault();
         e.stopPropagation();
         setActiveLabelRowId(null);
-        focusCell(row.id, "meaning");
+        focusCell(row.id, "phonetic");
         return;
       }
 
@@ -423,13 +426,13 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
         e.preventDefault();
         e.stopPropagation();
         setActiveLabelRowId(null);
-        focusCell(row.id, "meaning");
+        focusCell(row.id, "phonetic");
       }
     };
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [activeLabelRowId, detailRowId, createModalOpen, handleSetRowLabel, focusCell]);
+  }, [activeLabelRowId, detailRowId, createModalOpen, deleteConfirmRowId, handleSetRowLabel, focusCell]);
 
   const handleFieldChange = (
     rowId: string,
@@ -655,6 +658,14 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
   const detailRow = React.useMemo(
     () => (detailRowId ? entries.find((r) => r.id === detailRowId) ?? null : null),
     [detailRowId, entries]
+  );
+
+  const deleteConfirmRow = React.useMemo(
+    () =>
+      deleteConfirmRowId
+        ? entries.find((r) => r.id === deleteConfirmRowId) ?? null
+        : null,
+    [deleteConfirmRowId, entries]
   );
 
   return (
@@ -887,12 +898,13 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
 
               {/* Unified Table (Fixed Header, Scrollable Rows, No Add-Row Footer; Empty Row Concept Cell Has Border + "Add note...") */}
               <div className="flex-1 min-h-0 flex flex-col overflow-x-auto px-6 py-4">
-                <div className="flex-1 min-h-0 w-full min-w-[640px] rounded-xl border border-border bg-card overflow-hidden shadow-xs flex flex-col">
+                <div className="flex-1 min-h-0 w-full min-w-[780px] rounded-xl border border-border bg-card overflow-hidden shadow-xs flex flex-col">
                   {/* Fixed Table Header */}
-                  <div className="shrink-0 grid grid-cols-[44px_minmax(180px,1.15fr)_minmax(240px,2fr)_116px_84px] items-center gap-2 border-b border-border bg-secondary/50 pl-3 pr-[19px] py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="shrink-0 grid grid-cols-[44px_minmax(160px,1.1fr)_minmax(200px,1.7fr)_minmax(140px,1fr)_116px_84px] items-center gap-2 border-b border-border bg-secondary/50 pl-3 pr-[19px] py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <div className="text-center">#</div>
                     <div>{t.colConcept}</div>
                     <div>{t.colMeaning}</div>
+                    <div>{t.colPhonetic}</div>
                     <div className="text-center">{t.colLabel}</div>
                     <div className="text-center">{t.colDetail}</div>
                   </div>
@@ -929,7 +941,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
                               rowIsEmpty ? "border-l-transparent" : meta.rowAccent
                             )}
                           >
-                            <div className="grid grid-cols-[44px_minmax(180px,1.15fr)_minmax(240px,2fr)_116px_84px] items-start gap-2 px-3 py-2">
+                            <div className="grid grid-cols-[44px_minmax(160px,1.1fr)_minmax(200px,1.7fr)_minmax(140px,1fr)_116px_84px] items-start gap-2 px-3 py-2">
                               {/* Row Index */}
                               <div className="pt-2 text-center font-mono text-xs text-muted-foreground tabular-nums">
                                 {idx + 1}
@@ -965,7 +977,21 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
                                 onBlur={flushPendingSave}
                               />
 
-                              {/* Col 3: Label (centered, fits text width) */}
+                              {/* Col 3: Phonetic — borderless idle state */}
+                              <AutoGrowCell
+                                value={row.phonetic}
+                                showIdleBorder={false}
+                                inputRef={(el) => {
+                                  cellRefs.current[`${row.id}:phonetic`] = el;
+                                }}
+                                onChange={(v) => handleFieldChange(row.id, "phonetic", v)}
+                                onKeyDown={(e) =>
+                                  handleCellKeyDown(e, row, idx, visibleEntries, "phonetic")
+                                }
+                                onBlur={flushPendingSave}
+                              />
+
+                              {/* Col 4: Label (centered, fits text width) */}
                               <div className="pt-1 flex items-center justify-center">
                                 {!rowIsEmpty && (
                                   <button
@@ -996,7 +1022,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
                                 )}
                               </div>
 
-                              {/* Col 4: Icon-only Detail Button + Delete (centered) */}
+                              {/* Col 5: Icon-only Detail Button + Delete (centered) */}
                               <div className="pt-1 flex items-center justify-center gap-1">
                                 {!rowIsEmpty && (
                                   <>
@@ -1016,7 +1042,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => handleDeleteRow(row.id)}
+                                      onClick={() => setDeleteConfirmRowId(row.id)}
                                       title={t.deleteRowTooltip}
                                       aria-label={t.deleteRowTooltip}
                                       className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60 hover:bg-destructive/15 hover:text-destructive transition-colors"
@@ -1130,7 +1156,6 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
           void persistNoteIfChanged(titleRef.current, entriesRef.current, true);
         }}
         title={detailRow?.term.trim() || t.detailModalTitleFallback}
-        description={t.detailModalDesc}
         maxWidthClass="max-w-2xl"
       >
         {detailRow && (
@@ -1220,10 +1245,7 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-border">
-              <span className="text-xs text-muted-foreground">
-                {t.detailAutoSaveNote}
-              </span>
+            <div className="flex items-center justify-end pt-2 border-t border-border">
               <Button
                 size="sm"
                 onClick={() => {
@@ -1232,6 +1254,46 @@ export const NoteWorkspace: React.FC<NoteWorkspaceProps> = ({
                 }}
               >
                 {t.closeAndSave}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Delete Row Confirmation Modal */}
+      <Modal
+        open={Boolean(deleteConfirmRow)}
+        onClose={() => setDeleteConfirmRowId(null)}
+        title={t.deleteRowConfirmTitle}
+        maxWidthClass="max-w-md"
+      >
+        {deleteConfirmRow && (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {t.deleteRowConfirmMessage(
+                deleteConfirmRow.term.trim() ||
+                  deleteConfirmRow.meaning.trim() ||
+                  deleteConfirmRow.phonetic.trim()
+              )}
+            </p>
+            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDeleteConfirmRowId(null)}
+              >
+                {t.cancel}
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  const id = deleteConfirmRow.id;
+                  setDeleteConfirmRowId(null);
+                  handleDeleteRow(id);
+                }}
+              >
+                {t.deleteConfirmBtn}
               </Button>
             </div>
           </div>

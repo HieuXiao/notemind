@@ -67,6 +67,7 @@ export interface Translations {
   filterAll: string;
   colConcept: string;
   colMeaning: string;
+  colPhonetic: string;
   colLabel: string;
   colDetail: string;
   addNoteCellPlaceholder: string;
@@ -74,9 +75,11 @@ export interface Translations {
   showAllRows: string;
   detailTooltip: string;
   deleteRowTooltip: string;
+  deleteRowConfirmTitle: string;
+  deleteRowConfirmMessage: (preview: string) => string;
+  deleteConfirmBtn: string;
   labelBtnTooltip: string;
   detailModalTitleFallback: string;
-  detailModalDesc: string;
   detailLabelHeading: string;
   detailConceptLabel: string;
   detailConceptPlaceholder: string;
@@ -86,7 +89,6 @@ export interface Translations {
   detailMeaningPlaceholder: string;
   detailExampleLabel: string;
   detailExamplePlaceholder: string;
-  detailAutoSaveNote: string;
   closeAndSave: string;
 
   // Footer Shortcuts
@@ -354,6 +356,7 @@ const en: Translations = {
   filterAll: "All",
   colConcept: "Concept",
   colMeaning: "Meaning",
+  colPhonetic: "Phonetic",
   colLabel: "Label (0–3)",
   colDetail: "Detail",
   addNoteCellPlaceholder: "Add note...",
@@ -361,19 +364,23 @@ const en: Translations = {
   showAllRows: "Show all rows",
   detailTooltip: "View & edit full details (Phonetic, Example...)",
   deleteRowTooltip: "Delete row",
+  deleteRowConfirmTitle: "Delete Entry",
+  deleteRowConfirmMessage: (preview) =>
+    preview
+      ? `Are you sure you want to delete "${preview}"? This action cannot be undone.`
+      : "Are you sure you want to delete this entry? This action cannot be undone.",
+  deleteConfirmBtn: "Delete",
   labelBtnTooltip: "Keys: 0/2×Enter (None), 1 (Word), 2 (Concept), 3 (Formula) or click to cycle",
   detailModalTitleFallback: "Entry Details",
-  detailModalDesc: "View and edit Concept, Meaning, Phonetic, Example, and Label.",
   detailLabelHeading: "Label",
-  detailConceptLabel: "Concept (Word / Term / Formula)",
+  detailConceptLabel: "Concept",
   detailConceptPlaceholder: "Enter concept...",
-  detailPhoneticLabel: "Phonetic (IPA / Pinyin)",
+  detailPhoneticLabel: "Phonetic",
   detailPhoneticPlaceholder: "/phonetic/ (optional)",
-  detailMeaningLabel: "Meaning / Detailed Explanation",
+  detailMeaningLabel: "Meaning",
   detailMeaningPlaceholder: "Enter meaning or detailed explanation...",
   detailExampleLabel: "Example",
   detailExamplePlaceholder: "Enter example sentence or context...",
-  detailAutoSaveNote: "Changes are saved automatically.",
   closeAndSave: "Done",
 
   shortcutsLabel: "Shortcuts:",
@@ -636,6 +643,7 @@ const ru: Translations = {
   filterAll: "Все",
   colConcept: "Понятие",
   colMeaning: "Значение",
+  colPhonetic: "Транскрипция",
   colLabel: "Метка (0–3)",
   colDetail: "Детали",
   addNoteCellPlaceholder: "Добавить запись...",
@@ -643,19 +651,23 @@ const ru: Translations = {
   showAllRows: "Показать все",
   detailTooltip: "Открыть детали (Транскрипция, Пример...)",
   deleteRowTooltip: "Удалить строку",
+  deleteRowConfirmTitle: "Удалить запись",
+  deleteRowConfirmMessage: (preview) =>
+    preview
+      ? `Вы уверены, что хотите удалить «${preview}»? Это действие нельзя отменить.`
+      : "Вы уверены, что хотите удалить эту запись? Это действие нельзя отменить.",
+  deleteConfirmBtn: "Удалить",
   labelBtnTooltip: "Клавиши: 0/2×Enter (None), 1 (Word), 2 (Concept), 3 (Formula)",
   detailModalTitleFallback: "Подробности записи",
-  detailModalDesc: "Просмотр и редактирование понятия, значения, транскрипции, примера и метки.",
   detailLabelHeading: "Метка",
-  detailConceptLabel: "Понятие (Word / Concept / Formula)",
+  detailConceptLabel: "Понятие",
   detailConceptPlaceholder: "Введите понятие...",
-  detailPhoneticLabel: "Транскрипция (IPA / Pinyin)",
+  detailPhoneticLabel: "Транскрипция",
   detailPhoneticPlaceholder: "/транскрипция/ (необязательно)",
-  detailMeaningLabel: "Значение / Подробное объяснение",
+  detailMeaningLabel: "Значение",
   detailMeaningPlaceholder: "Введите значение или объяснение...",
   detailExampleLabel: "Пример",
   detailExamplePlaceholder: "Введите пример использования...",
-  detailAutoSaveNote: "Изменения сохраняются автоматически.",
   closeAndSave: "Готово",
 
   shortcutsLabel: "Клавиши:",
@@ -915,6 +927,7 @@ const zh: Translations = {
   filterAll: "全部",
   colConcept: "概念",
   colMeaning: "释义",
+  colPhonetic: "音标",
   colLabel: "标签 (0–3)",
   colDetail: "详情",
   addNoteCellPlaceholder: "添加笔记...",
@@ -922,19 +935,23 @@ const zh: Translations = {
   showAllRows: "显示全部",
   detailTooltip: "查看并编辑详情（音标、例句...）",
   deleteRowTooltip: "删除此行",
+  deleteRowConfirmTitle: "删除条目",
+  deleteRowConfirmMessage: (preview) =>
+    preview
+      ? `确定要删除“${preview}”吗？此操作无法撤销。`
+      : "确定要删除此条目吗？此操作无法撤销。",
+  deleteConfirmBtn: "删除",
   labelBtnTooltip: "快捷键：0/双击Enter (None)、1 (Word)、2 (Concept)、3 (Formula)",
   detailModalTitleFallback: "条目详情",
-  detailModalDesc: "查看和编辑概念、释义、音标、例句及分类标签。",
   detailLabelHeading: "分类标签",
-  detailConceptLabel: "概念（词汇 / 概念 / 公式）",
+  detailConceptLabel: "概念",
   detailConceptPlaceholder: "输入概念...",
-  detailPhoneticLabel: "音标 / 拼音",
+  detailPhoneticLabel: "音标",
   detailPhoneticPlaceholder: "/音标/（可选）",
-  detailMeaningLabel: "释义 / 详细说明",
+  detailMeaningLabel: "释义",
   detailMeaningPlaceholder: "输入释义或详细说明...",
   detailExampleLabel: "例句",
   detailExamplePlaceholder: "输入例句或应用场景...",
-  detailAutoSaveNote: "所有修改会自动保存。",
   closeAndSave: "完成",
 
   shortcutsLabel: "快捷键：",
